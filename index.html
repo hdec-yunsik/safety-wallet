@@ -6,7 +6,7 @@
     <meta charset="utf-8" />
     <meta content="width=device-width,initial-scale=1,viewport-fit=cover" name="viewport" />
     <meta content="#153b60" name="theme-color" />
-    <title>테마점검 통합 관리 rev.4-15</title>
+    <title>테마점검 통합 관리 rev.4-16</title>
     <style>
         :root {
             --n: #153b60;
@@ -1210,6 +1210,10 @@
         .result-download-wrap { margin: 12px 0; display: grid; gap: 6px }
         .result-download-note { margin: 0; font-size: 12px; color: var(--mut); text-align: center }
         .result-download-btn:disabled { opacity: .55; cursor: not-allowed }
+        .purge-box { margin: 16px 0 6px; border: 1px dashed var(--r); border-radius: 12px; padding: 12px; background: #fff7f7 }
+        .purge-box b { color: var(--r) }
+        .purge-box p { margin: 6px 0 10px; font-size: 12px; color: var(--mut) }
+        .purge-box .btn { width: 100% }
 
         .result-summary-table {
             width: 100%;
@@ -1321,7 +1325,7 @@
 <body>
     <div class="app">
         <header class="top"><button class="back" id="back">←</button>
-            <h1>테마점검 통합 관리 rev.4-15</h1>
+            <h1>테마점검 통합 관리 rev.4-16</h1>
             <div class="top-tools"><button class="top-guide" id="guideOpen" type="button">사용법</button>
                 <div aria-live="polite" class="server-mini" id="serverStatus"><span class="server-dot"></span><span class="server-label">확인중</span></div>
             </div>
@@ -1391,6 +1395,11 @@
                     <p class="result-download-note" id="downloadResultNote">표에서 원하는 적합·부적합·계 건수를 선택해 주세요.</p>
                 </div>
                 <div id="detailList" style="margin-top:14px"></div>
+                <div class="purge-box">
+                    <b>🗑️ 오래된 점검결과 정리</b>
+                    <p id="purgeInfo">최근 30일을 제외한 점검결과(답변·사진 포함)를 서버에서 영구 삭제합니다.</p>
+                    <button class="btn danger" id="purgeOld" type="button">30일 지난 데이터 삭제</button>
+                </div>
             </section>
             <section class="page" id="personal">
                 <div class="personal-head">
@@ -2413,7 +2422,8 @@
                     $('#downloadResultImages').textContent = '현황 이미지 다운로드';
                     $('#downloadResultNote').textContent = '표에서 원하는 적합·부적합·계 건수를 선택해 주세요.';
                     $('#detailList').innerHTML = '';
-                    renderResults()
+                    renderResults();
+                    loadPurgeInfo()
                 } catch (e) {
                     alert(e.message)
                 }
@@ -2681,6 +2691,23 @@
                 renderResults()
             });
             $('#downloadResultImages').onclick = downloadResultImages;
+            async function loadPurgeInfo() {
+                try {
+                    let j = await admin('count-old-inspections', { days: 30 });
+                    $('#purgeInfo').textContent = `${j.cutoff} 이전 점검결과 ${j.count}건 (사진 ${j.photos}장)이 삭제 대상입니다. 삭제 후 복구할 수 없습니다.`;
+                    $('#purgeOld').disabled = !j.count
+                } catch (e) { $('#purgeInfo').textContent = '삭제 대상 조회 실패: ' + e.message }
+            }
+            $('#purgeOld').onclick = async () => {
+                if (!confirm('30일이 지난 점검결과를 영구 삭제합니다.\n필요한 자료는 먼저 이미지 다운로드로 백업하세요.\n계속할까요?')) return;
+                let b = $('#purgeOld'); b.disabled = true; b.textContent = '삭제 중...';
+                try {
+                    let j = await admin('purge-old-inspections', { days: 30 });
+                    alert(`삭제 완료: 점검결과 ${j.deleted}건, 사진 ${j.photos}장`);
+                    await loadResults()
+                } catch (e) { alert('삭제 실패: ' + e.message) }
+                finally { b.textContent = '30일 지난 데이터 삭제'; await loadPurgeInfo() }
+            };
             $('#tabIns').onclick = () => {
                 regType = 'inspector';
                 renderRegistry()
