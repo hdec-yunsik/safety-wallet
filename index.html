@@ -6,7 +6,7 @@
     <meta charset="utf-8" />
     <meta content="width=device-width,initial-scale=1,viewport-fit=cover" name="viewport" />
     <meta content="#153b60" name="theme-color" />
-    <title>테마점검 통합 관리 rev.4-16</title>
+    <title>테마점검 통합 관리 rev.4-17</title>
     <style>
         :root {
             --n: #153b60;
@@ -1325,7 +1325,7 @@
 <body>
     <div class="app">
         <header class="top"><button class="back" id="back">←</button>
-            <h1>테마점검 통합 관리 rev.4-16</h1>
+            <h1>테마점검 통합 관리 rev.4-17</h1>
             <div class="top-tools"><button class="top-guide" id="guideOpen" type="button">사용법</button>
                 <div aria-live="polite" class="server-mini" id="serverStatus"><span class="server-dot"></span><span class="server-label">확인중</span></div>
             </div>
@@ -2439,20 +2439,21 @@
                         v,
                         a: adminRows.filter(x => label(x) === v)
                     })).sort((x, y) => actionStats(y.a).b - actionStats(x.a).b);
-                $('#resultBody').innerHTML = actionRow('', adminRows, 'totalrow') + rs.map(x => group === 'company' ? companyAccordion(x.v, x.a) : actionRow(x.v, x.a)).join('');
+                $('#resultBody').innerHTML = actionRow('', adminRows, 'totalrow') + rs.map(x => group !== 'item' ? companyAccordion(x.v, x.a) : actionRow(x.v, x.a)).join('');
                 $$('[data-acc]').forEach(b => b.onclick = () => {
                     let k = b.dataset.acc,
                         open = b.getAttribute('aria-expanded') !== 'true';
                     b.setAttribute('aria-expanded', open);
-                    open ? openCompanies.add(k) : openCompanies.delete(k);
+                    open ? openCompanies.add(group + k) : openCompanies.delete(group + k);
                     $$('[data-acc-item]').filter(r => r.dataset.accItem === k).forEach(r => r.classList.toggle('open', open))
                 });
                 $$('[data-adc]').forEach(x => x.onclick = () => {
                     let [c, i, st] = x.dataset.adc.split('|').map(decodeURIComponent),
-                        rows = filterActionRows(adminRows.filter(r => (r.companies?.company_name || '') === c && (r.inspection_items?.item_name || '미분류') === i), '', st, label),
-                        statusText = st === 'good' ? '적합' : st === 'bad' ? '부적합' : '전체';
+                        rows = filterActionRows(adminRows.filter(r => (label(r) || '') === c && (r.inspection_items?.item_name || '미분류') === i), '', st, label),
+                        statusText = st === 'good' ? '적합' : st === 'bad' ? '부적합' : '전체',
+                        groupText = group === 'inspector' ? '점검자별' : '협력사별';
                     showActionDetails(rows, false, $('#detailList'));
-                    setResultDownload(rows, `협력사별_${c}_${i}_${statusText}`)
+                    setResultDownload(rows, `${groupText}_${c}_${i}_${statusText}`)
                 });
                 $$('[data-ad]').forEach(x => x.onclick = () => {
                     let [v, st] = x.dataset.ad.split('|'), key = decodeURIComponent(v),
@@ -2467,7 +2468,7 @@
 
             function companyAccordion(name, rows) {
                 let k = encodeURIComponent(name),
-                    open = openCompanies.has(k),
+                    open = openCompanies.has(group + k),
                     itemNames = [...new Set(rows.map(r => r.inspection_items?.item_name || '미분류'))],
                     its = itemNames.map(n => ({
                         n,
